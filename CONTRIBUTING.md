@@ -79,7 +79,21 @@ Review comments should be respectful, specific, actionable, and written in Engli
 - Update documentation when implementation changes affect setup, configuration, APIs, operations, or security.
 - Follow the repository's required checks and branch protection. Do not bypass review or merge requirements.
 
-## 7. Repository-specific guidance
+## 7. Automated language-policy check
+
+Pull request and push CI workflows run the organization English-policy checker against newly added lines. It checks technical documentation and source comments/docstrings; it does not rewrite files or police user-facing product content.
+
+The checker uses a conservative non-ASCII alphabetic-character heuristic rather than claiming full natural-language detection. It excludes dedicated localization resources and fixture directories, ignores Markdown code fences, and supports an explicit allow block for an intentional non-English Markdown example:
+
+~~~markdown
+<!-- english-policy: allow-non-english -->
+An intentional localized example goes here.
+<!-- english-policy: end-allow-non-english -->
+~~~
+
+Keep translated strings in localization resources and multilingual test data in fixture paths. Do not use an exemption to hide ordinary technical prose or comments.
+
+## 8. Repository-specific guidance
 
 This file is the organization-level default contribution guide. GitHub can use it for repositories that do not provide their own `CONTRIBUTING.md`. A repository-local contribution guide takes precedence for that repository and may add project-specific instructions.
 

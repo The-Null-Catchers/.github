@@ -1,0 +1,26 @@
+name: The Null Catchers English policy check
+description: Check newly added technical documentation and source comments against the organization English-language policy.
+inputs:
+  base-sha:
+    description: Exact base commit SHA for the change. Leave empty to compare with the previous commit.
+    required: false
+    default: ""
+  head-sha:
+    description: Exact head commit SHA for the change. Defaults to the checked-out HEAD.
+    required: false
+    default: HEAD
+runs:
+  using: composite
+  steps:
+    - name: Check added documentation and comments
+      shell: bash
+      env:
+        POLICY_BASE_SHA: ${{ inputs.base-sha }}
+        POLICY_HEAD_SHA: ${{ inputs.head-sha }}
+      run: |
+        set -euo pipefail
+        args=(--head-sha "$POLICY_HEAD_SHA")
+        if [[ -n "$POLICY_BASE_SHA" ]]; then
+          args+=(--base-sha "$POLICY_BASE_SHA")
+        fi
+        python3 "$GITHUB_ACTION_PATH/../../scripts/check_english_policy.py" "${args[@]}"
