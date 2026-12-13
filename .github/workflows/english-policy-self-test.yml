@@ -1,0 +1,32 @@
+name: English policy self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    name: English policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test the policy scanner
+        run: python -m unittest discover -s .github/scripts -p 'test_*.py' -v
+      - name: Check the current change
+        env:
+          POLICY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          POLICY_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          args=(--head-sha "$POLICY_HEAD_SHA")
+          if [[ -n "$POLICY_BASE_SHA" ]]; then args+=(--base-sha "$POLICY_BASE_SHA"); fi
+          python3 .github/scripts/check_english_policy.py "${args[@]}"
