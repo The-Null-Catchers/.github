@@ -1,0 +1,94 @@
+[
+  [
+    "docs/OFFLINE_DEMO.md",
+    "| Body measurement types | `data_labels.dart` | `left_thigh` reads \"الفخذ الأيسر\", not \"Left Thigh\". |"
+  ],
+  [
+    "docs/OFFLINE_DEMO.md",
+    "| Habits, goals, serving sizes | `name_ar`, `title_ar`, `label_ar` | \"1 slice (40 g)\" reads \"شريحة واحدة (٤٠ غ)\". |"
+  ],
+  [
+    "docs/OFFLINE_DEMO.md",
+    "| Units beside a number | `data_labels.dart` | `kg` → كجم, `workouts` → تمارين. |"
+  ],
+  [
+    "docs/OFFLINE_DEMO.md",
+    "| Set prescriptions | `data_labels.dart` | \"3 sets\" → \"3 مجموعات\"; \"3 × 45s\" → \"3 × 45ث\". Numerals stay as they are; the words around them change. |"
+  ],
+  [
+    "docs/OFFLINE_DEMO.md",
+    "| Chart series and summaries | recomputed per request | \"حجم التدريب\", and the training summary sentence is generated in the reader's language. |"
+  ],
+  [
+    "README.md",
+    "<h1 align=\"center\">Masroof · مصروف</h1>"
+  ],
+  [
+    "backend/app/Support/Money.php",
+    "     * Human readable amount for messages, e.g. \"₪ 1,250.50\" or \"1,250.500 د.أ\"."
+  ],
+  [
+    "docs/CASE_STUDY.md",
+    "Masroof (مصروف, \"spending\") is a bilingual personal finance app for Arabic and English speakers,"
+  ],
+  [
+    "docs/CASE_STUDY.md",
+    "| **Balance** | `opening + Σ income − Σ expense − Σ transfers out + Σ transfer_amount in`. Updates, moves between accounts and type changes apply the difference. Deletion reverses the effect. | `TransactionTest` (incl. `test_maintained_balances_always_match_a_full_recalculation`), `VerifyBalancesCommandTest` |"
+  ],
+  [
+    "docs/GLOSSARY.md",
+    "| **Masroof (مصروف)** | \"Spending\" or \"allowance\" in Arabic. The product name. |"
+  ],
+  [
+    "docs/PORTFOLIO_DEMO.md",
+    "| 11 | Arabic / English | Click **العربية**, then **English** | The layout mirrors to RTL with Arabic labels, then returns to LTR |"
+  ],
+  [
+    "docs/PORTFOLIO_EVIDENCE.md",
+    "| \"1 days left\", \"متبقٍ 10 يوم\", \"قبل 11 أشهر\" | Screenshot review | — | `web/src/lib/i18n/i18n.test.ts` |"
+  ],
+  [
+    "docs/branding.md",
+    "* The Arabic wordmark is **مصروف**, the English one **Masroof**."
+  ],
+  [
+    "docs/receipts-ocr.md",
+    "* **Total:** the last line matching a total keyword (`total`, `amount due`, `الإجمالي`,"
+  ],
+  [
+    "docs/receipts-ocr.md",
+    "  `المجموع`, `المطلوب`, …), skipping subtotal/tax/discount/change lines, falling back to the"
+  ],
+  [
+    "docs/receipts-ocr.md",
+    "* **Currency:** symbols and words (`₪`, `NIS`, `شيكل`, `JOD`, `دينار`, `$`, `€`, …), otherwise the"
+  ],
+  [
+    "docs/receipts-ocr.md",
+    "  \"receipt\", \"فاتورة\", a phone number or a date line."
+  ],
+  [
+    "docs/receipts-ocr.md",
+    "2. Otherwise a keyword map (supermarket → Groceries, pharmacy → Healthcare, مطعم → Restaurants, …)."
+  ],
+  [
+    "docs/benchmarking.md",
+    "`محرك البحث`, `\"distributed systems\"` and mixed queries in the playground."
+  ],
+  [
+    "docs/evidence/README.md",
+    "`javascript`, `distributed systems`, `محرك بحث`, and `تطبيع النص العربي`."
+  ],
+  [
+    "docs/playground-demo.md",
+    "2. Choose **Arabic search**. Run `محرك بحث` and look for **محرك بحث عربي**. Inspect the highlighted text, request time, engine time and active version."
+  ],
+  [
+    "docs/playground-demo.md",
+    "5. Enter `distributed systems` for English results. For autocomplete, type `محرك jav`, wait for the suggestion, press Down, then Enter. The previous Arabic term remains in the input."
+  ],
+  [
+    "docs/portfolio-baseline.md",
+    "The CI job built and started the development Docker Compose stack, seeded the reserved synthetic tenants, imported eight documents, exercised Chromium search and index rollback, then measured authenticated HTTP search. The load client and services shared the same runner. The load harness sent 20 warmup requests and 120 measured requests with five concurrent clients. The query mix was `javascript`, `distributed systems`, `محرك بحث` and `تطبيع النص العربي`."
+  ]
+]

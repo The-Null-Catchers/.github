@@ -83,7 +83,20 @@ Review comments should be respectful, specific, actionable, and written in Engli
 
 Pull request and push CI workflows run the organization English-policy checker against newly added lines. It checks technical documentation and source comments/docstrings; it does not rewrite files or police user-facing product content.
 
-The checker uses a conservative non-ASCII alphabetic-character heuristic rather than claiming full natural-language detection. It excludes dedicated localization resources and fixture directories, ignores Markdown code fences, and supports an explicit allow block for an intentional non-English Markdown example:
+The blocking check looks for non-ASCII letters. The checker removes reviewed product names, localized values, OCR and search examples only in their listed paths, plus summation symbols in arithmetic expressions. It still checks surrounding prose. To extend the list, include a regression case showing that nearby technical prose remains subject to enforcement.
+
+A second, advisory check looks for clusters of distinct French, Spanish, German, Portuguese or Italian words in ASCII prose. Review the reported path and line manually. Shared vocabulary can trigger a warning and short or unfamiliar phrases can be missed. Warnings alone leave the exit status at zero. Blocking findings return 1 and Git inspection failures return 2.
+
+From the central repository, run the tests and full-tree check with these commands.
+
+```sh
+python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+python3 .github/scripts/check_english_policy.py --head-sha HEAD
+```
+
+For a downstream checkout, run the central script by absolute path from that checkout. Supply `--base-sha` to check added lines only. Consumers pinned to a commit continue using that version until maintainers update the pin.
+
+The checker excludes dedicated localization resources and fixture directories, ignores Markdown code fences, and supports an explicit allow block for an intentional non-English Markdown example:
 
 ~~~markdown
 <!-- english-policy: allow-non-english -->
