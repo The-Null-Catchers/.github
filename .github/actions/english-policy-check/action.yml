@@ -2,7 +2,7 @@ name: The Null Catchers English policy check
 description: Check newly added technical documentation and source comments against the organization English-language policy.
 inputs:
   base-sha:
-    description: Exact base commit SHA for the change. Leave empty to compare with the previous commit.
+    description: Exact base commit SHA for the change. Leave empty to scan the full head tree.
     required: false
     default: ""
   head-sha:

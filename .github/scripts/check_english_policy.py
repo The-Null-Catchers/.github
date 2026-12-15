@@ -92,14 +92,91 @@ def generic_comments(path: str, source: str) -> dict[int, list[str]]:
                 break
     return out
 
-def scan(path: str, source: str, changed: set[int]) -> list[int]:
-    if exempt_path(path): return []
-    lines, ext = source.splitlines(), PurePosixPath(path).suffix.lower()
-    if ext in DOCS:
+# Require several distinct signals from a single language. Short snippets,
+# identifiers and shared vocabulary alone are poor evidence of language.
+LANGUAGES = {
+    "French": "le la les des une un du de dans pour avec est cette ce ces sur et qui ne pas fichier exemple fonction commentaire retourne donnees utilisateur verifier contient ceci".split(),
+    "Spanish": "el la los las del una un de para con es esta este que en por se como archivo ejemplo funcion comentario devuelve datos usuario verificar contiene esto".split(),
+    "German": "der die das den dem ein eine eines und ist mit auf im zum nicht wird diese dieser dieses datei beispiel funktion kommentar gibt daten benutzer bitte zuruck".split(),
+    "Portuguese": "uma um os as para com este esta que em por nao arquivo exemplo funcao comentario retorna dados usuario verificar contem isso".split(),
+    "Italian": "il gli della una per con questo questa che nel non file esempio funzione commento restituisce dati utente contiene".split(),
+}
+
+
+def language_hint(text: str) -> str | None:
+    words = re.findall(r"\b[a-z]+\b", text.lower(), flags=re.ASCII)
+    if len(words) < 4:
+        return None
+    distinct = set(words)
+    scores = [(len(distinct.intersection(vocab)), name)
+              for name, vocab in LANGUAGES.items()]
+    best, second = sorted(scores, reverse=True)[:2]
+    if best[0] >= 3 and best[0] * 4 >= len(words):
+        return best[1] if best[0] > second[0] else "non-English"
+    return None
+
+
+# Match reviewed literals within their specific file. Never suppress the
+# surrounding sentence, a whole line, or arbitrary quoted text.
+SEARCH_TERMS = ("`محرك البحث`", "`محرك بحث`", "`تطبيع النص العربي`",
+                "`محرك jav`", "**محرك بحث عربي**")
+EXAMPLES = {
+    "README.md": ("Masroof · مصروف",),
+    "docs/CASE_STUDY.md": ("Masroof (مصروف,",),
+    "docs/GLOSSARY.md": ("Masroof (مصروف)",),
+    "docs/branding.md": ("**مصروف**",),
+    "docs/PORTFOLIO_DEMO.md": ("**العربية**",),
+    "docs/PORTFOLIO_EVIDENCE.md": ('"متبقٍ 10 يوم"', '"قبل 11 أشهر"'),
+    "docs/receipts-ocr.md": (
+        "`الإجمالي`", "`المجموع`", "`المطلوب`", "`شيكل`", "`دينار`",
+        '"فاتورة"', "مطعم → Restaurants",
+    ),
+    "docs/OFFLINE_DEMO.md": (
+        '"الفخذ الأيسر"', '"شريحة واحدة (٤٠ غ)"', "→ كجم", "→ تمارين",
+        '"3 مجموعات"', '"3 × 45ث"', '"حجم التدريب"',
+    ),
+    "docs/benchmarking.md": SEARCH_TERMS,
+    "docs/evidence/README.md": SEARCH_TERMS,
+    "docs/playground-demo.md": SEARCH_TERMS,
+    "docs/portfolio-baseline.md": SEARCH_TERMS,
+}
+
+
+def technical_prose(text: str, path: str) -> str:
+    for literal in EXAMPLES.get(path, ()):
+        text = text.replace(literal, " ")
+    if path == "backend/app/Support/Money.php":
+        text = re.sub(r'"[0-9,]+\.\d+ د\.أ"', ' ', text)
+    if PurePosixPath(path).suffix.lower() in DOCS:
+        text = re.sub(r'(?<=[+−] )Σ(?= [a-z])', ' ', text)
+    return text
+
+
+def review(path: str, source: str, changed: set[int] | None) -> tuple[list[int], list[tuple[int, str]]]:
+    if exempt_path(path):
+        return [], []
+    ext = PurePosixPath(path).suffix.lower()
+    document = ext in DOCS
+    if document:
+        lines = source.splitlines()
         skip = markdown_exempt(lines)
-        return [n for n in sorted(changed) if 1 <= n <= len(lines) and n not in skip and non_ascii_letters(lines[n - 1])]
-    comments = python_comments(source) if ext == ".py" else generic_comments(path, source)
-    return [n for n in sorted(changed) if any(non_ascii_letters(x) for x in comments.get(n, []))]
+        fragments = {n: [line] for n, line in enumerate(lines, 1) if n not in skip}
+    else:
+        fragments = python_comments(source) if ext == ".py" else generic_comments(path, source)
+    violations, warnings = [], []
+    for n, parts in sorted(fragments.items()):
+        if changed is not None and n not in changed:
+            continue
+        prose = " ".join(technical_prose(part, path) for part in parts)
+        if non_ascii_letters(prose):
+            violations.append(n)
+        elif hint := language_hint(prose):
+            warnings.append((n, hint))
+    return violations, warnings
+
+
+def scan(path: str, source: str, changed: set[int]) -> list[int]:
+    return review(path, source, changed)[0]
 
 def git(*args: str) -> str:
     return subprocess.check_output(["git", *args], text=True, encoding="utf-8", errors="replace")
@@ -110,12 +187,14 @@ def main() -> int:
         if a.base_sha and set(a.base_sha) != {"0"}:
             changed = parse_diff(git("diff", "--no-ext-diff", "--unified=0", "--no-color", a.base_sha, a.head_sha, "--"))
         else:
-            changed = {path: set(range(1, len(git("show", f"{a.head_sha}:{path}").splitlines()) + 1)) for path in git("ls-tree", "-r", "--name-only", a.head_sha).splitlines()}
+            changed = dict.fromkeys(git("ls-tree", "-rz", "--name-only", a.head_sha).split("\0")[:-1])
         violations = []
         for path, numbers in changed.items():
-            try: source = git("show", f"{a.head_sha}:{path}")
-            except subprocess.CalledProcessError: continue
-            violations.extend((path, n) for n in scan(path, source, numbers))
+            source = git("show", f"{a.head_sha}:{path}")
+            errors, warnings = review(path, source, numbers)
+            violations.extend((path, n) for n in errors)
+            for n, language in warnings:
+                print(f"Advisory: {path}:{n}: possible {language} prose. Review manually.")
     except subprocess.CalledProcessError as exc:
         print(f"English policy check could not inspect Git revisions: {exc}", file=sys.stderr); return 2
     if violations:
